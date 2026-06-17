@@ -2,7 +2,7 @@
 
 A scratch space for an unnamed city simulation game.
 
-**Stack:** [Phaser 4](https://phaser.io) · [Vite](https://vite.dev) · [TypeScript](https://www.typescriptlang.org) (strict)
+**Stack:** [Three.js](https://threejs.org) · [Vite](https://vite.dev) · [TypeScript](https://www.typescriptlang.org) (strict)
 
 ## Quick start
 
@@ -10,6 +10,18 @@ A scratch space for an unnamed city simulation game.
 pnpm install
 pnpm dev          # http://localhost:8080
 ```
+
+## Controls
+
+| key | action |
+| --- | --- |
+| `W` `A` `S` `D` | pan camera across the ground plane |
+| `Q` / `E` | rotate camera (yaw) around the look-at target |
+| mouse wheel | zoom in / out (clamped 50–3000 units) |
+
+The camera is tilted at 45° by default, panning is constrained to the
+1000×1000 ground plane, and pan targets keep `y = 0` so you always look
+at the ground.
 
 ## Scripts
 
@@ -26,25 +38,26 @@ pnpm dev          # http://localhost:8080
 
 ```
 src/
-  main.ts            # bootstraps the game into #game-container
-  game/
-    Game.ts          # Phaser.Game config + scene registration
-    scenes/          # individual scenes live here
-  vite-env.d.ts
+  main.ts                # boot entry, instantiates World into #app
+  world/
+    World.ts             # Scene + Renderer + camera + lighting wiring
+    Ground.ts            # the 1000x1000 plane + grid helper
+    HybridCamera.ts      # tilt + WASD pan + wheel zoom + Q/E rotate
+    Lighting.ts          # hemisphere + directional with shadows
+    input/
+      KeyboardState.ts   # tracks WASD/Q/E and wheel events
 public/
-  style.css          # global page styles
-  favicon.png
+  style.css              # global page styles + HUD legend
 index.html
-vite.config.ts
-tsconfig.json
 ```
 
 ## References
 
-- Phaser docs: <https://docs.phaser.io/>
-- Phaser v4 migration guide: <https://phaser.io/tutorials/v3-to-v4-migration-guide>
-- AI agent skills (vendored under `skills/`) — see `skills/SKILLS_INDEX.md` for the list of subsystems covered.
+- Three.js docs: <https://threejs.org/docs/>
+- Vendored `skills/` (Three.js fundamentals, geometry, lighting, etc.) — see
+  `skills/threejs-fundamentals/SKILL.md` to start.
 
 ## Status
 
-`BootScene` is the only scene — it just draws a centered "Untitled City Sim" label. Use this repo to prototype mechanics before promoting them to a real project.
+Just a tilted 3D view of a single ground plane. The next step is a
+road-placement tool that snaps to a grid overlay.
