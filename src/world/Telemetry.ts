@@ -5,6 +5,8 @@ export interface Attitude {
   theta: number
   phi: number
   radius: number
+  roadNodes: number
+  roadEdges: number
 }
 
 export class Telemetry {
@@ -12,6 +14,7 @@ export class Telemetry {
   private readonly posLine: HTMLElement
   private readonly attLine: HTMLElement
   private readonly tgtLine: HTMLElement
+  private readonly roadLine: HTMLElement
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div')
@@ -28,6 +31,10 @@ export class Telemetry {
     this.attLine = document.createElement('div')
     this.attLine.className = 'tel-row'
     this.root.appendChild(this.attLine)
+
+    this.roadLine = document.createElement('div')
+    this.roadLine.className = 'tel-row'
+    this.root.appendChild(this.roadLine)
 
     parent.appendChild(this.root)
   }
@@ -58,6 +65,12 @@ export class Telemetry {
       `yaw ${fmt(yawDeg)}° ` +
       `pitch ${fmt(pitchDeg)}° ` +
       `r ${fmt(radius)}`
+
+    this.roadLine.innerHTML =
+      `<span class="tel-label">road</span>` +
+      `nodes ${String(attitude.roadNodes).padStart(3)} ` +
+      `edges ${String(attitude.roadEdges).padStart(3)} ` +
+      `<span class="tel-hint">click to place · esc to cancel</span>`
   }
 
   dispose(): void {

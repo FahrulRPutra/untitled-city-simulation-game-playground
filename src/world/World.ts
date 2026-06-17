@@ -6,6 +6,7 @@ import { HybridCamera } from './HybridCamera'
 import { Lighting } from './Lighting'
 import { Telemetry } from './Telemetry'
 import { KeyboardState } from './input/KeyboardState'
+import { RoadController } from './road/RoadController'
 
 export interface World {
   start: () => void
@@ -30,6 +31,10 @@ export const createWorld = (container: HTMLElement): World => {
 
   const lighting = new Lighting()
   scene.add(lighting.group)
+
+  const roadController = new RoadController()
+  scene.add(roadController.renderer.group)
+  roadController.attach(renderer.domElement, camera)
 
   const telemetry = new Telemetry(container)
   const gizmo = new AxisGizmo(container)
@@ -57,8 +62,10 @@ export const createWorld = (container: HTMLElement): World => {
     lastTime = now
 
     hybrid.update(delta)
+    roadController.update()
 
     const attitude = hybrid.getAttitude()
+    const roadStats = roadController.network.stats()
     gizmo.update(attitude.theta, attitude.phi)
     telemetry.update(
       {
@@ -66,6 +73,8 @@ export const createWorld = (container: HTMLElement): World => {
         theta: attitude.theta,
         phi: attitude.phi,
         radius: attitude.radius,
+        roadNodes: roadStats.nodes,
+        roadEdges: roadStats.edges,
       },
       hybrid.getTarget(),
     )
@@ -86,6 +95,7 @@ export const createWorld = (container: HTMLElement): World => {
       window.removeEventListener('resize', resize)
       keyboard.dispose()
       hybrid.dispose()
+      roadController.dispose()
       gizmo.dispose()
       ground.dispose()
       lighting.dispose()
