@@ -48,11 +48,11 @@ export class KeyboardState {
   }
 
   get tiltRaise(): boolean {
-    return this.keys.has('KeyR')
+    return this.keys.has('KeyF')
   }
 
   get tiltLower(): boolean {
-    return this.keys.has('KeyF')
+    return this.keys.has('KeyR')
   }
 
   hasPanInput(): boolean {

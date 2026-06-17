@@ -17,7 +17,7 @@ pnpm dev          # http://localhost:8080
 | --- | --- |
 | `W` `A` `S` `D` | pan camera across the ground plane |
 | `Q` / `E` | rotate camera (yaw) around the look-at target |
-| `R` / `F` | tilt camera (raise / lower angle from top-down) |
+| `R` / `F` | tilt camera down (toward side view) / up (toward top-down) |
 | mouse wheel | zoom in / out (clamped 50–3000 units) |
 
 The camera is tilted at 45° by default, panning is constrained to the
