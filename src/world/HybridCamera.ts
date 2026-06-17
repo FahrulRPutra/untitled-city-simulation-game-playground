@@ -79,7 +79,7 @@ export class HybridCamera {
     this.targetPhi += this.keyboard.tiltDelta() * this.config.tiltSpeed * delta
     this.targetPhi = Math.min(this.config.phiMax, Math.max(this.config.phiMin, this.targetPhi))
 
-    this.targetRadius *= Math.exp(-this.wheelDelta * this.config.zoomSpeed)
+    this.targetRadius *= Math.exp(this.wheelDelta * this.config.zoomSpeed)
     this.targetRadius = Math.min(
       this.config.radiusMax,
       Math.max(this.config.radiusMin, this.targetRadius),
