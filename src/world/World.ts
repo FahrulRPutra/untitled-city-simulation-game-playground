@@ -1,6 +1,7 @@
 import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 
 import { AxisGizmo } from './AxisGizmo'
+import { RoadDebugPanel } from './debug/RoadDebugPanel'
 import { Ground } from './Ground'
 import { HybridCamera } from './HybridCamera'
 import { Lighting } from './Lighting'
@@ -9,6 +10,7 @@ import { KeyboardState } from './input/KeyboardState'
 import { RoadController } from './road/RoadController'
 
 export interface World {
+  roadController: RoadController
   start: () => void
   dispose: () => void
 }
@@ -38,6 +40,7 @@ export const createWorld = (container: HTMLElement): World => {
 
   const telemetry = new Telemetry(container)
   const gizmo = new AxisGizmo(container)
+  const debugPanel = new RoadDebugPanel(container)
 
   const keyboard = new KeyboardState()
   hybrid.bindKeyboard(keyboard)
@@ -66,6 +69,7 @@ export const createWorld = (container: HTMLElement): World => {
 
     const attitude = hybrid.getAttitude()
     const roadStats = roadController.network.stats()
+    debugPanel.update(roadController.network, now)
     gizmo.update(attitude.theta, attitude.phi)
     telemetry.update(
       {
@@ -85,6 +89,7 @@ export const createWorld = (container: HTMLElement): World => {
   }
 
   return {
+    roadController,
     start: () => {
       lastTime = performance.now()
       rafId = requestAnimationFrame(loop)
@@ -97,6 +102,7 @@ export const createWorld = (container: HTMLElement): World => {
       hybrid.dispose()
       roadController.dispose()
       gizmo.dispose()
+      debugPanel.dispose()
       ground.dispose()
       lighting.dispose()
       telemetry.dispose()
