@@ -47,6 +47,14 @@ export class KeyboardState {
     return this.keys.has('KeyE')
   }
 
+  get tiltRaise(): boolean {
+    return this.keys.has('KeyR')
+  }
+
+  get tiltLower(): boolean {
+    return this.keys.has('KeyF')
+  }
+
   hasPanInput(): boolean {
     return this.forward || this.backward || this.left || this.right
   }
@@ -55,6 +63,13 @@ export class KeyboardState {
     let delta = 0
     if (this.rotateLeft) delta -= 1
     if (this.rotateRight) delta += 1
+    return delta
+  }
+
+  tiltDelta(): number {
+    let delta = 0
+    if (this.tiltRaise) delta += 1
+    if (this.tiltLower) delta -= 1
     return delta
   }
 
