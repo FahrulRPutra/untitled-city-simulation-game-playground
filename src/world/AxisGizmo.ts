@@ -1,11 +1,11 @@
 import { ArrowHelper, Camera, Color, Group, Vector3 } from 'three'
 
-const SCREEN_FRACTION = 0.18
+const SCREEN_FRACTION = 0.1
 const MIN_SCALE = 0.15
 const MAX_SCALE = 8
 const CAMERA_OFFSET_DISTANCE = 1
 const POSITION_BIAS_X = 0.45
-const POSITION_BIAS_Y = -0.4
+const POSITION_BIAS_Y = -0.7
 
 export class AxisGizmo {
   readonly group: Group
