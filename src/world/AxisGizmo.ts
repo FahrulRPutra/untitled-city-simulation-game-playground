@@ -1,109 +1,89 @@
-import { ArrowHelper, Color, Group, PerspectiveCamera, Vector3 } from 'three'
-
-const GIZMO_DISTANCE = 1
-const SCREEN_FRACTION = 0.07
-const MIN_SCALE = 0.05
-const MAX_SCALE = 8
-
 export class AxisGizmo {
-  readonly group: Group
-  private readonly arrows: ArrowHelper[] = []
-  private readonly tmpForward = new Vector3()
-  private readonly tmpRight = new Vector3()
-  private readonly tmpUp = new Vector3()
-  private readonly tmpOrigin = new Vector3()
-  private readonly tmpAnchor = new Vector3()
-  private anchorXFrac = 0.92
-  private anchorYFrac = 0.82
+  readonly root: HTMLElement
+  private readonly xLine: SVGLineElement
+  private readonly yLine: SVGLineElement
+  private readonly zLine: SVGLineElement
+  private readonly xLabel: SVGTextElement
+  private readonly yLabel: SVGTextElement
+  private readonly zLabel: SVGTextElement
 
-  constructor() {
-    this.group = new Group()
-    this.group.name = 'AxisGizmo'
-    this.group.renderOrder = 999
+  constructor(parent: HTMLElement) {
+    this.root = document.createElement('div')
+    this.root.id = 'gizmo'
 
-    const length = 1
-    const headLength = 0.25
-    const headWidth = 0.15
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '-50 -50 100 100')
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
 
-    this.addAxis(new Vector3(1, 0, 0), new Color(0xef4444), length, headLength, headWidth)
-    this.addAxis(new Vector3(0, 1, 0), new Color(0x22c55e), length, headLength, headWidth)
-    this.addAxis(new Vector3(0, 0, 1), new Color(0x3b82f6), length, headLength, headWidth)
+    this.xLine = this.makeLine('axis-x')
+    svg.appendChild(this.xLine)
+    this.yLine = this.makeLine('axis-y')
+    svg.appendChild(this.yLine)
+    this.zLine = this.makeLine('axis-z')
+    svg.appendChild(this.zLine)
+
+    this.xLabel = this.makeLabel('axis-label-x', 'X')
+    svg.appendChild(this.xLabel)
+    this.yLabel = this.makeLabel('axis-label-y', 'Y')
+    svg.appendChild(this.yLabel)
+    this.zLabel = this.makeLabel('axis-label-z', 'Z')
+    svg.appendChild(this.zLabel)
+
+    this.root.appendChild(svg)
+    parent.appendChild(this.root)
   }
 
-  setAnchorByPanel(
-    panel: HTMLElement,
-    viewportWidth: number,
-    viewportHeight: number,
-    gap = 20,
-  ): void {
-    const rect = panel.getBoundingClientRect()
-    const centerX = rect.left + rect.width / 2
-    const topY = rect.bottom + gap
-    this.anchorXFrac = centerX / viewportWidth
-    this.anchorYFrac = 1 - topY / viewportHeight
-  }
+  update(theta: number, phi: number): void {
+    const length = 36
+    const sinPhi = Math.sin(phi)
+    const cosPhi = Math.cos(phi)
+    const sinT = Math.sin(theta)
+    const cosT = Math.cos(theta)
 
-  update(camera: PerspectiveCamera, viewportWidth: number, viewportHeight: number): void {
-    if (!Number.isFinite(viewportWidth) || !Number.isFinite(viewportHeight)) return
-    if (viewportWidth <= 0 || viewportHeight <= 0) return
+    const xSx = cosT
+    const xSy = -sinT * cosPhi
+    const ySx = 0
+    const ySy = sinPhi
+    const zSx = -sinT
+    const zSy = -cosT * cosPhi
 
-    this.tmpForward.set(0, 0, -1).applyQuaternion(camera.quaternion)
-    this.tmpRight.set(1, 0, 0).applyQuaternion(camera.quaternion)
-    this.tmpUp.set(0, 1, 0).applyQuaternion(camera.quaternion)
-
-    const vFov = (camera.fov * Math.PI) / 180
-    const halfH = Math.tan(vFov / 2) * GIZMO_DISTANCE
-    const halfW = halfH * camera.aspect
-    const offsetX = (this.anchorXFrac * 2 - 1) * halfW
-    const offsetY = (1 - this.anchorYFrac * 2) * halfH
-    const offsetZ = -GIZMO_DISTANCE
-
-    this.tmpAnchor
-      .copy(camera.position)
-      .addScaledVector(this.tmpRight, offsetX)
-      .addScaledVector(this.tmpUp, offsetY)
-      .addScaledVector(this.tmpForward, offsetZ)
-    this.group.position.copy(this.tmpAnchor)
-
-    const worldHeight = 2 * halfH
-    const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, worldHeight * SCREEN_FRACTION))
-    this.group.scale.setScalar(scale)
+    this.placeLine(this.xLine, xSx, xSy, length)
+    this.placeLine(this.yLine, ySx, ySy, length)
+    this.placeLine(this.zLine, zSx, zSy, length)
+    this.placeLabel(this.xLabel, xSx, xSy, length)
+    this.placeLabel(this.yLabel, ySx, ySy, length)
+    this.placeLabel(this.zLabel, zSx, zSy, length)
   }
 
   dispose(): void {
-    for (const arrow of this.arrows) {
-      arrow.dispose()
-    }
-    this.arrows.length = 0
+    this.root.remove()
   }
 
-  private addAxis(
-    direction: Vector3,
-    color: Color,
-    length: number,
-    headLength: number,
-    headWidth: number,
-  ): void {
-    this.tmpOrigin.set(0, 0, 0)
-    const arrow = new ArrowHelper(
-      direction,
-      this.tmpOrigin,
-      length,
-      color.getHex(),
-      headLength,
-      headWidth,
-    )
-    const lineMaterial = Array.isArray(arrow.line.material)
-      ? arrow.line.material[0]
-      : arrow.line.material
-    const coneMaterial = Array.isArray(arrow.cone.material)
-      ? arrow.cone.material[0]
-      : arrow.cone.material
-    if (lineMaterial) lineMaterial.depthTest = false
-    if (coneMaterial) coneMaterial.depthTest = false
-    arrow.line.renderOrder = 999
-    arrow.cone.renderOrder = 999
-    this.arrows.push(arrow)
-    this.group.add(arrow)
+  private makeLine(cls: string): SVGLineElement {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line')
+    line.setAttribute('class', `axis ${cls}`)
+    line.setAttribute('x1', '0')
+    line.setAttribute('y1', '0')
+    line.setAttribute('x2', '0')
+    line.setAttribute('y2', '0')
+    return line
+  }
+
+  private makeLabel(cls: string, text: string): SVGTextElement {
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    label.setAttribute('class', `axis-label ${cls}`)
+    label.textContent = text
+    return label
+  }
+
+  private placeLine(line: SVGLineElement, sx: number, sy: number, length: number): void {
+    line.setAttribute('x2', (sx * length).toFixed(2))
+    line.setAttribute('y2', (-sy * length).toFixed(2))
+  }
+
+  private placeLabel(label: SVGTextElement, sx: number, sy: number, length: number): void {
+    const padding = 5
+    label.setAttribute('x', (sx * (length + padding)).toFixed(2))
+    label.setAttribute('y', (-sy * (length + padding) + 3).toFixed(2))
   }
 }

@@ -31,10 +31,8 @@ export const createWorld = (container: HTMLElement): World => {
   const lighting = new Lighting()
   scene.add(lighting.group)
 
-  const gizmo = new AxisGizmo()
-  scene.add(gizmo.group)
-
   const telemetry = new Telemetry(container)
+  const gizmo = new AxisGizmo(container)
 
   const keyboard = new KeyboardState()
   hybrid.bindKeyboard(keyboard)
@@ -45,7 +43,6 @@ export const createWorld = (container: HTMLElement): World => {
     renderer.setSize(width, height, false)
     camera.aspect = width / height
     camera.updateProjectionMatrix()
-    gizmo.setAnchorByPanel(telemetry.element, width, height)
   }
 
   const ro = new ResizeObserver(resize)
@@ -60,13 +57,9 @@ export const createWorld = (container: HTMLElement): World => {
     lastTime = now
 
     hybrid.update(delta)
-    gizmo.update(
-      camera,
-      container.clientWidth || window.innerWidth,
-      container.clientHeight || window.innerHeight,
-    )
 
     const attitude = hybrid.getAttitude()
+    gizmo.update(attitude.theta, attitude.phi)
     telemetry.update(
       {
         position: camera.position,
