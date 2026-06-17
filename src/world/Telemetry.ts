@@ -32,6 +32,10 @@ export class Telemetry {
     parent.appendChild(this.root)
   }
 
+  get element(): HTMLElement {
+    return this.root
+  }
+
   update(attitude: Attitude, target: Vector3): void {
     const fmt = (v: number): string => v.toFixed(1).padStart(7)
     this.posLine.innerHTML =

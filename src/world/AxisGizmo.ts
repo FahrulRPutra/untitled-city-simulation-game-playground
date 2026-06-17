@@ -1,11 +1,9 @@
-import { ArrowHelper, Camera, Color, Group, Vector3 } from 'three'
+import { ArrowHelper, Color, Group, PerspectiveCamera, Vector3 } from 'three'
 
-const SCREEN_FRACTION = 0.1
-const MIN_SCALE = 0.15
+const GIZMO_DISTANCE = 1
+const SCREEN_FRACTION = 0.07
+const MIN_SCALE = 0.05
 const MAX_SCALE = 8
-const CAMERA_OFFSET_DISTANCE = 1
-const POSITION_BIAS_X = 0.45
-const POSITION_BIAS_Y = -0.7
 
 export class AxisGizmo {
   readonly group: Group
@@ -14,6 +12,9 @@ export class AxisGizmo {
   private readonly tmpRight = new Vector3()
   private readonly tmpUp = new Vector3()
   private readonly tmpOrigin = new Vector3()
+  private readonly tmpAnchor = new Vector3()
+  private anchorXFrac = 0.92
+  private anchorYFrac = 0.82
 
   constructor() {
     this.group = new Group()
@@ -29,22 +30,42 @@ export class AxisGizmo {
     this.addAxis(new Vector3(0, 0, 1), new Color(0x3b82f6), length, headLength, headWidth)
   }
 
-  update(camera: Camera): void {
-    if (!(camera instanceof Camera)) return
-    const persp = camera as Camera & { fov: number; aspect: number }
+  setAnchorByPanel(
+    panel: HTMLElement,
+    viewportWidth: number,
+    viewportHeight: number,
+    gap = 20,
+  ): void {
+    const rect = panel.getBoundingClientRect()
+    const centerX = rect.left + rect.width / 2
+    const topY = rect.bottom + gap
+    this.anchorXFrac = centerX / viewportWidth
+    this.anchorYFrac = 1 - topY / viewportHeight
+  }
+
+  update(camera: PerspectiveCamera, viewportWidth: number, viewportHeight: number): void {
+    if (!Number.isFinite(viewportWidth) || !Number.isFinite(viewportHeight)) return
+    if (viewportWidth <= 0 || viewportHeight <= 0) return
+
     this.tmpForward.set(0, 0, -1).applyQuaternion(camera.quaternion)
     this.tmpRight.set(1, 0, 0).applyQuaternion(camera.quaternion)
     this.tmpUp.set(0, 1, 0).applyQuaternion(camera.quaternion)
 
-    const halfH = Math.tan((persp.fov * Math.PI) / 360)
-    const halfW = halfH * persp.aspect
-    const offsetX = this.tmpRight.clone().multiplyScalar(halfW * POSITION_BIAS_X)
-    const offsetY = this.tmpUp.clone().multiplyScalar(halfH * -POSITION_BIAS_Y)
-    const offsetZ = this.tmpForward.clone().multiplyScalar(CAMERA_OFFSET_DISTANCE)
-    this.group.position.copy(camera.position).add(offsetX).add(offsetY).add(offsetZ)
+    const vFov = (camera.fov * Math.PI) / 180
+    const halfH = Math.tan(vFov / 2) * GIZMO_DISTANCE
+    const halfW = halfH * camera.aspect
+    const offsetX = (this.anchorXFrac * 2 - 1) * halfW
+    const offsetY = (1 - this.anchorYFrac * 2) * halfH
+    const offsetZ = -GIZMO_DISTANCE
 
-    const distance = this.group.position.distanceTo(camera.position)
-    const worldHeight = 2 * distance * halfH
+    this.tmpAnchor
+      .copy(camera.position)
+      .addScaledVector(this.tmpRight, offsetX)
+      .addScaledVector(this.tmpUp, offsetY)
+      .addScaledVector(this.tmpForward, offsetZ)
+    this.group.position.copy(this.tmpAnchor)
+
+    const worldHeight = 2 * halfH
     const scale = Math.min(MAX_SCALE, Math.max(MIN_SCALE, worldHeight * SCREEN_FRACTION))
     this.group.scale.setScalar(scale)
   }
