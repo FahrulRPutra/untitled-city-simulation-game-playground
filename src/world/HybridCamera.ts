@@ -110,6 +110,14 @@ export class HybridCamera {
     }
   }
 
+  getAttitude(): { theta: number; phi: number; radius: number } {
+    return { theta: this.theta, phi: this.phi, radius: this.radius }
+  }
+
+  getTarget(): Vector3 {
+    return this.target
+  }
+
   private onWheel = (event: WheelEvent): void => {
     event.preventDefault()
     this.wheelDelta += event.deltaY

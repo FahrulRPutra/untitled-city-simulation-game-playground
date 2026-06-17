@@ -1,8 +1,10 @@
 import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three'
 
+import { AxisGizmo } from './AxisGizmo'
 import { Ground } from './Ground'
 import { HybridCamera } from './HybridCamera'
 import { Lighting } from './Lighting'
+import { Telemetry } from './Telemetry'
 import { KeyboardState } from './input/KeyboardState'
 
 export interface World {
@@ -29,6 +31,11 @@ export const createWorld = (container: HTMLElement): World => {
   const lighting = new Lighting()
   scene.add(lighting.group)
 
+  const gizmo = new AxisGizmo()
+  scene.add(gizmo.group)
+
+  const telemetry = new Telemetry(container)
+
   const keyboard = new KeyboardState()
   hybrid.bindKeyboard(keyboard)
 
@@ -52,6 +59,19 @@ export const createWorld = (container: HTMLElement): World => {
     lastTime = now
 
     hybrid.update(delta)
+    gizmo.update(camera)
+
+    const attitude = hybrid.getAttitude()
+    telemetry.update(
+      {
+        position: camera.position,
+        theta: attitude.theta,
+        phi: attitude.phi,
+        radius: attitude.radius,
+      },
+      hybrid.getTarget(),
+    )
+
     renderer.render(scene, camera)
 
     rafId = requestAnimationFrame(loop)
@@ -68,8 +88,10 @@ export const createWorld = (container: HTMLElement): World => {
       window.removeEventListener('resize', resize)
       keyboard.dispose()
       hybrid.dispose()
-      lighting.dispose()
+      gizmo.dispose()
       ground.dispose()
+      lighting.dispose()
+      telemetry.dispose()
       renderer.dispose()
       renderer.domElement.remove()
     },
