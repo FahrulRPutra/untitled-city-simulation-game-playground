@@ -81,12 +81,7 @@ export class RoadNetwork {
   click(p: Vec2): { node: RoadNode; edge: RoadEdge | null } {
     const { node, created } = this.addNode(p)
     let edge: RoadEdge | null = null
-    if (
-      this.pending !== null &&
-      this.pending !== node.id &&
-      created === false &&
-      this.pendingExists()
-    ) {
+    if (this.pending !== null && this.pending !== node.id && this.pendingExists()) {
       edge = this.addEdge(this.pending, node.id)
     }
     if (edge || created) {
